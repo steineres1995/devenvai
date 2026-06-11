@@ -1,0 +1,17 @@
+{
+  "projectName": "MyApp",
+  "backendDir": "myapp-backend",
+  "frontendDir": "myapp-frontend",
+  "backendStack": "NestJS + TypeORM",
+  "frontendStack": "Next.js 15 + React Query",
+  "backendUrl": "http://localhost:8080",
+  "frontendUrl": "http://localhost:3000",
+  "dbUrl": "postgres://localhost:5432/myapp",
+  "backendBuild": "pnpm run build",
+  "backendTest": "pnpm test",
+  "backendLint": "pnpm run lint",
+  "frontendBuild": "",
+  "frontendTest": "",
+  "frontendLint": "",
+  "mainBranch": "develop"
+}

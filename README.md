@@ -14,15 +14,24 @@ Multi-agent development pipeline: **Gemini → Claude → Codex**, orchestrated 
 
 ## Setup
 
-1. Copy this folder to your project root (or unzip if you received it as a zip).
-2. Run the setup script to personalize all files:
+This folder is a **reusable template**: it is never modified by the installer. You install it into each project, and each project gets its own personalized copy.
+
+1. From the template folder, run the installer pointing at your project:
    ```powershell
-   .\scripts\setup.ps1
+   .\scripts\setup.ps1 -TargetDir C:\code\miapp
    ```
-3. Fill in the remaining `TODO` sections in `CLAUDE.md`, `GEMINI.md`, and `AGENTS.md`.
-4. Create `docs/agents/backend-map.md` and `docs/agents/frontend-map.md`
+   It asks for the project values (stack, commands, URLs, branch), copies the pipeline files into the target, and applies the personalization **there**.
+2. At the end, accept saving the answers as a profile (`configs/<project>.json`). To reinstall or update that project later, no retyping needed:
+   ```powershell
+   .\scripts\setup.ps1 -TargetDir C:\code\miapp -ConfigFile configs\miapp.json -Force
+   ```
+   See `configs/example.json` for the profile format — you can also write profiles by hand, one per project/environment.
+3. In the **target project**, fill in the remaining `TODO` sections in `CLAUDE.md`, `GEMINI.md`, and `AGENTS.md`.
+4. Complete `docs/agents/backend-map.md` and `docs/agents/frontend-map.md` in the target
    (module maps that Gemini reads during discovery).
-5. *(Optional but recommended)* Initialize CodeGraph: `codegraph init -i`
+5. *(Optional but recommended)* Initialize CodeGraph in the target: `codegraph init -i`
+
+Each install writes `.ai/pipeline.config.json` in the target recording which values were applied and when.
 
 ## How to use
 
@@ -47,7 +56,8 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 | `.ai/GITFLOW.md` | Branch and commit rules |
 | `.ai/skills/` | Auto-activated skills for each pipeline phase |
 | `docs/agents/` | Project-specific context files for agents |
-| `scripts/setup.ps1` | One-time setup script |
+| `scripts/setup.ps1` | Installer — copies and personalizes the template into a target project |
+| `configs/` | Saved per-project profiles for non-interactive reinstalls |
 
 ## Skills (auto-activated, no manual invocation needed)
 

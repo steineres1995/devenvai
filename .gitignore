@@ -18,3 +18,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Saved project profiles (may contain internal URLs/credentials)
+configs/*.json
+!configs/example.json
