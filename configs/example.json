@@ -1,7 +1,10 @@
 {
   "projectName": "MyApp",
+  "repoMode": "workspace",
   "backendDir": "myapp-backend",
   "frontendDir": "myapp-frontend",
+  "backendRepoUrl": "",
+  "frontendRepoUrl": "",
   "backendStack": "NestJS + TypeORM",
   "frontendStack": "Next.js 15 + React Query",
   "backendUrl": "http://localhost:8080",

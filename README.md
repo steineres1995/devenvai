@@ -12,26 +12,42 @@ Multi-agent development pipeline: **Gemini → Claude → Codex**, orchestrated 
 [Claude] → Codex (implements) → parses errors → generates PR description
 ```
 
-## Setup
+## Setup (clone-per-project)
 
-This folder is a **reusable template**: it is never modified by the installer. You install it into each project, and each project gets its own personalized copy.
+This repository is the **template**. Each project gets its own clone, and the project code lives **inside** the clone. Another project = another clone.
 
-1. From the template folder, run the installer pointing at your project:
+```
+template repo (this) ──clone──► C:\code\miapp-workspace\     ← one project
+                     ──clone──► C:\code\otraapp-workspace\   ← another project
+```
+
+1. Clone the template for your new project:
    ```powershell
-   .\scripts\setup.ps1 -TargetDir C:\code\miapp
+   git clone <template-repo-url> miapp-workspace
+   cd miapp-workspace
    ```
-   It asks for the project values (stack, commands, URLs, branch), copies the pipeline files into the target, and applies the personalization **there**.
-2. At the end, accept saving the answers as a profile (`configs/<project>.json`). To reinstall or update that project later, no retyping needed:
+2. Run the setup once (it personalizes all files **in place**):
    ```powershell
-   .\scripts\setup.ps1 -TargetDir C:\code\miapp -ConfigFile configs\miapp.json -Force
+   .\scripts\setup.ps1
    ```
-   See `configs/example.json` for the profile format — you can also write profiles by hand, one per project/environment.
-3. In the **target project**, fill in the remaining `TODO` sections in `CLAUDE.md`, `GEMINI.md`, and `AGENTS.md`.
-4. Complete `docs/agents/backend-map.md` and `docs/agents/frontend-map.md` in the target
+   It asks for the project values (stack, commands, URLs, branch) and the structure mode:
+   - **monorepo** — the project code is committed in this same repository.
+   - **workspace** — backend/frontend are separate git repos cloned inside (the setup gitignores them here and can clone them for you if you give it the URLs).
+3. *(Recommended)* Re-point the clone's remote at the project's own repo, keeping the template as a second remote for pipeline updates:
+   ```powershell
+   git remote rename origin template
+   git remote add origin <your-project-repo-url>
+   ```
+4. Fill in the remaining `TODO` sections in `CLAUDE.md`, `GEMINI.md`, and `AGENTS.md`.
+5. Complete `docs/agents/backend-map.md` and `docs/agents/frontend-map.md`
    (module maps that Gemini reads during discovery).
-5. *(Optional but recommended)* Initialize CodeGraph in the target: `codegraph init -i`
+6. *(Optional but recommended)* Initialize CodeGraph: `codegraph init -i`
 
-Each install writes `.ai/pipeline.config.json` in the target recording which values were applied and when.
+The setup writes `.ai/pipeline.config.json` recording the applied values — it also marks the clone as configured (re-running setup requires `-Force`). Saved profiles (`configs/<project>.json`, see `configs/example.json`) let you re-run non-interactively:
+
+```powershell
+.\scripts\setup.ps1 -ConfigFile configs\miapp.json -Force
+```
 
 ## How to use
 
@@ -56,8 +72,9 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 | `.ai/GITFLOW.md` | Branch and commit rules |
 | `.ai/skills/` | Auto-activated skills for each pipeline phase |
 | `docs/agents/` | Project-specific context files for agents |
-| `scripts/setup.ps1` | Installer — copies and personalizes the template into a target project |
-| `configs/` | Saved per-project profiles for non-interactive reinstalls |
+| `scripts/setup.ps1` | One-time setup per clone — personalizes the pipeline in place |
+| `configs/` | Saved per-project profiles for non-interactive setup re-runs |
+| `.ai/pipeline.config.json` | Record of the applied setup values (created by setup) |
 
 ## Skills (auto-activated, no manual invocation needed)
 

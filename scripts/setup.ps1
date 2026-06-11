@@ -1,93 +1,100 @@
-﻿# setup.ps1 — AI Pipeline Installer
-# Installs and personalizes the AI pipeline template into a target project.
-# The template itself is NEVER modified — it stays reusable for multiple projects.
+# setup.ps1 - AI Pipeline Setup (clone-per-project)
+#
+# Model: this repository is the template. For each new project you CLONE it,
+# run this script once, and the project code lives INSIDE the clone
+# (as subdirectories). For another project, clone the template again.
+#
+# The script personalizes all pipeline files in place and records the
+# applied values in .ai/pipeline.config.json (which also marks the clone
+# as "already set up").
 #
 # Usage:
 #   .\scripts\setup.ps1
-#       Interactive: asks for target dir and all project values.
+#       Interactive: asks for all project values.
 #
-#   .\scripts\setup.ps1 -TargetDir C:\code\miapp
-#       Interactive answers, explicit target.
+#   .\scripts\setup.ps1 -ConfigFile configs\miapp.json
+#       Non-interactive: reads answers from a saved profile.
 #
-#   .\scripts\setup.ps1 -TargetDir C:\code\miapp -ConfigFile configs\miapp.json
-#       Non-interactive: reads all answers from a saved profile.
-#
-#   .\scripts\setup.ps1 -TargetDir C:\code\miapp -ConfigFile configs\miapp.json -Force
-#       Also overwrites existing pipeline files in the target without asking.
+#   .\scripts\setup.ps1 -ConfigFile configs\miapp.json -Force
+#       Re-runs setup even if this clone was already personalized.
 
 param(
-    [string]$TargetDir,
     [string]$ConfigFile,
     [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
-$TemplateRoot = Split-Path -Parent $PSScriptRoot
-
-function Get-Or {
-    param($Value, $Default)
-    if ($Value) { $Value } else { $Default }
-}
+$RepoRoot = Split-Path -Parent $PSScriptRoot
 
 Write-Host ""
-Write-Host "AI Pipeline Installer" -ForegroundColor Cyan
-Write-Host "====================="
-Write-Host "Template: $TemplateRoot"
+Write-Host "AI Pipeline Setup (clone-per-project)" -ForegroundColor Cyan
+Write-Host "====================================="
+Write-Host "Repo: $RepoRoot"
 Write-Host ""
 
-# ── Target directory ─────────────────────────────────────────────────────────
+# --- Guard: already personalized? -------------------------------------------
 
-if (-not $TargetDir) {
-    $TargetDir = Read-Host "Target project root (absolute path, e.g. C:\code\miapp)"
-}
-if (-not (Test-Path $TargetDir)) {
-    if ($Force) {
-        New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
-    } else {
-        $create = Read-Host "Target '$TargetDir' does not exist. Create it? (y/n)"
-        if ($create -ne 'y') { Write-Host "Aborted." -ForegroundColor Red; exit 1 }
-        New-Item -ItemType Directory -Force -Path $TargetDir | Out-Null
-    }
-}
-$TargetDir = (Resolve-Path $TargetDir).Path
-
-if ($TargetDir.TrimEnd('\') -ieq $TemplateRoot.TrimEnd('\')) {
-    Write-Host "The target cannot be the template folder itself." -ForegroundColor Red
-    Write-Host "Point -TargetDir at the project where you want to install the pipeline."
+$marker = Join-Path $RepoRoot '.ai\pipeline.config.json'
+if ((Test-Path $marker) -and -not $Force) {
+    Write-Host "This clone is already set up (.ai\pipeline.config.json exists)." -ForegroundColor Yellow
+    Write-Host "For a new project, clone the template repository again."
+    Write-Host "To re-run setup on this clone anyway, use -Force."
     exit 1
 }
 
-# ── Gather project info (from config profile or interactively) ───────────────
+# --- Gather project info (from profile or interactively) ---------------------
 
 if ($ConfigFile) {
     $cfgPath = (Resolve-Path $ConfigFile).Path
     Write-Host "Loading profile: $cfgPath"
     $cfg = Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json
 
-    $projectName   = $cfg.projectName
-    $backendDir    = $cfg.backendDir
-    $frontendDir   = $cfg.frontendDir
-    $backendStack  = $cfg.backendStack
-    $frontendStack = $cfg.frontendStack
-    $backendUrl    = $cfg.backendUrl
-    $frontendUrl   = $cfg.frontendUrl
-    $dbUrl         = $cfg.dbUrl
-    $backendBuild  = $cfg.backendBuild
-    $backendTest   = $cfg.backendTest
-    $backendLint   = $cfg.backendLint
-    $frontendBuild = $cfg.frontendBuild
-    $frontendTest  = $cfg.frontendTest
-    $frontendLint  = $cfg.frontendLint
-    $mainBranch    = $cfg.mainBranch
+    $projectName     = $cfg.projectName
+    $repoMode        = $cfg.repoMode
+    $backendDir      = $cfg.backendDir
+    $frontendDir     = $cfg.frontendDir
+    $backendRepoUrl  = $cfg.backendRepoUrl
+    $frontendRepoUrl = $cfg.frontendRepoUrl
+    $backendStack    = $cfg.backendStack
+    $frontendStack   = $cfg.frontendStack
+    $backendUrl      = $cfg.backendUrl
+    $frontendUrl     = $cfg.frontendUrl
+    $dbUrl           = $cfg.dbUrl
+    $backendBuild    = $cfg.backendBuild
+    $backendTest     = $cfg.backendTest
+    $backendLint     = $cfg.backendLint
+    $frontendBuild   = $cfg.frontendBuild
+    $frontendTest    = $cfg.frontendTest
+    $frontendLint    = $cfg.frontendLint
+    $mainBranch      = $cfg.mainBranch
 
     if (-not $projectName -or -not $mainBranch) {
         Write-Host "Profile is missing required fields (projectName, mainBranch)." -ForegroundColor Red
         exit 1
     }
+    if (-not $repoMode) { $repoMode = 'monorepo' }
 } else {
-    $projectName    = Read-Host "Project name (e.g. MyApp)"
+    $projectName = Read-Host "Project name (e.g. MyApp)"
+
+    Write-Host ""
+    Write-Host "Project structure:" -ForegroundColor Cyan
+    Write-Host "  1) monorepo  - the project code is committed in THIS repository"
+    Write-Host "  2) workspace - backend/frontend are separate git repos cloned inside (gitignored here)"
+    $modeChoice = Read-Host "Choose (1/2)"
+    if ($modeChoice -eq '2') { $repoMode = 'workspace' } else { $repoMode = 'monorepo' }
+
     $backendDir     = Read-Host "Backend directory name (e.g. my-backend)"
     $frontendDir    = Read-Host "Frontend directory name (e.g. my-frontend, or leave blank if none)"
+
+    $backendRepoUrl  = ''
+    $frontendRepoUrl = ''
+    if ($repoMode -eq 'workspace') {
+        $backendRepoUrl = Read-Host "Backend repo URL to clone into $backendDir (leave blank to skip)"
+        if ($frontendDir) {
+            $frontendRepoUrl = Read-Host "Frontend repo URL to clone into $frontendDir (leave blank to skip)"
+        }
+    }
+
     $backendStack   = Read-Host "Backend stack (e.g. NestJS + TypeORM, Express + Prisma, FastAPI)"
     $frontendStack  = Read-Host "Frontend stack (e.g. Next.js 15 + React Query, Vue 3 + Pinia)"
     $backendUrl     = Read-Host "Backend dev URL (e.g. http://localhost:8080)"
@@ -104,11 +111,11 @@ if ($ConfigFile) {
 
 Write-Host ""
 Write-Host "Summary:" -ForegroundColor Yellow
-Write-Host "  Project:  $projectName"
-Write-Host "  Target:   $TargetDir"
-Write-Host "  Backend:  $backendDir ($backendStack)"
-Write-Host "  Frontend: $(if ($frontendDir) { "$frontendDir ($frontendStack)" } else { 'none' })"
-Write-Host "  Branch:   $mainBranch"
+Write-Host "  Project:   $projectName"
+Write-Host "  Mode:      $repoMode"
+Write-Host "  Backend:   $backendDir ($backendStack)"
+Write-Host "  Frontend:  $(if ($frontendDir) { "$frontendDir ($frontendStack)" } else { 'none' })"
+Write-Host "  Branch:    $mainBranch"
 Write-Host ""
 
 if (-not $Force) {
@@ -119,44 +126,7 @@ if (-not $Force) {
     }
 }
 
-# ── Copy template files into the target ──────────────────────────────────────
-
-$itemsToCopy = @('.ai', 'docs', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'ORCHESTRATOR.md')
-
-# Collision check: warn if pipeline files already exist in the target
-$existing = @()
-foreach ($item in $itemsToCopy) {
-    if (Test-Path (Join-Path $TargetDir $item)) { $existing += $item }
-}
-if ($existing.Count -gt 0 -and -not $Force) {
-    Write-Host "These paths already exist in the target — template files inside them will be overwritten:" -ForegroundColor Yellow
-    $existing | ForEach-Object { Write-Host "  $_" }
-    $ok = Read-Host "Continue? (y/n)"
-    if ($ok -ne 'y') { Write-Host "Aborted." -ForegroundColor Red; exit 1 }
-}
-
-# File-by-file copy (avoids Copy-Item directory nesting when destination exists)
-$copiedFiles = @()
-foreach ($item in $itemsToCopy) {
-    $src = Join-Path $TemplateRoot $item
-    if (-not (Test-Path $src)) { continue }
-    if (Test-Path $src -PathType Container) {
-        Get-ChildItem $src -Recurse -File | ForEach-Object {
-            $rel      = $_.FullName.Substring($src.Length).TrimStart('\')
-            $destFile = Join-Path (Join-Path $TargetDir $item) $rel
-            $destDir  = Split-Path -Parent $destFile
-            if (-not (Test-Path $destDir)) { New-Item -ItemType Directory -Force -Path $destDir | Out-Null }
-            Copy-Item $_.FullName $destFile -Force
-            $script:copiedFiles += $destFile
-        }
-    } else {
-        $destFile = Join-Path $TargetDir $item
-        Copy-Item $src $destFile -Force
-        $copiedFiles += $destFile
-    }
-}
-
-# ── Apply replacements (in the TARGET only — template stays pristine) ────────
+# --- Apply replacements in place ---------------------------------------------
 
 function Replace-In-File {
     param([string]$FilePath)
@@ -182,63 +152,106 @@ function Replace-In-File {
     Set-Content $FilePath $content -Encoding UTF8
 }
 
-$copiedFiles | Where-Object { $_ -match '\.(md|yaml)$' } | ForEach-Object { Replace-In-File $_ }
+# Never touch .git, dependencies, build artifacts, or the project code dirs
+$excludeDirs = @('\.git', 'node_modules', 'dist', 'build', '\.next', 'coverage')
+if ($backendDir)  { $excludeDirs += [regex]::Escape($backendDir) }
+if ($frontendDir) { $excludeDirs += [regex]::Escape($frontendDir) }
+$excludePattern = '\\(' + ($excludeDirs -join '|') + ')\\'
 
-# ── Record the install in the target ─────────────────────────────────────────
+$files = Get-ChildItem -Path $RepoRoot -Recurse -Include "*.md","*.yaml" |
+         Where-Object { $_.FullName -notmatch $excludePattern }
 
-$installRecord = [ordered]@{
-    projectName   = $projectName
-    backendDir    = $backendDir
-    frontendDir   = $frontendDir
-    backendStack  = $backendStack
-    frontendStack = $frontendStack
-    backendUrl    = $backendUrl
-    frontendUrl   = $frontendUrl
-    dbUrl         = $dbUrl
-    backendBuild  = $backendBuild
-    backendTest   = $backendTest
-    backendLint   = $backendLint
-    frontendBuild = $frontendBuild
-    frontendTest  = $frontendTest
-    frontendLint  = $frontendLint
-    mainBranch    = $mainBranch
-    installedAt   = (Get-Date -Format 'yyyy-MM-dd HH:mm')
-    templateRoot  = $TemplateRoot
+foreach ($file in $files) {
+    Replace-In-File $file.FullName
 }
-$installRecord | ConvertTo-Json | Set-Content (Join-Path $TargetDir '.ai\pipeline.config.json') -Encoding UTF8
 
-# ── Offer to save the profile for reuse ──────────────────────────────────────
+# --- Workspace mode: gitignore project dirs and optionally clone them --------
+
+if ($repoMode -eq 'workspace') {
+    $giPath = Join-Path $RepoRoot '.gitignore'
+    $giContent = ''
+    if (Test-Path $giPath) { $giContent = Get-Content $giPath -Raw -Encoding UTF8 }
+    $giAppend = @()
+    foreach ($dir in @($backendDir, $frontendDir)) {
+        if ($dir -and ($giContent -notmatch [regex]::Escape("$dir/"))) { $giAppend += "$dir/" }
+    }
+    if ($giAppend.Count -gt 0) {
+        $block = "`r`n# Project repos cloned inside this workspace (their own git history)`r`n" + ($giAppend -join "`r`n") + "`r`n"
+        Add-Content $giPath $block -Encoding UTF8
+        Write-Host "Added to .gitignore: $($giAppend -join ', ')"
+    }
+
+    foreach ($pair in @(@($backendRepoUrl, $backendDir), @($frontendRepoUrl, $frontendDir))) {
+        $url = $pair[0]; $dir = $pair[1]
+        if ($url -and $dir) {
+            $dest = Join-Path $RepoRoot $dir
+            if (Test-Path $dest) {
+                Write-Host "Skipping clone: $dir already exists." -ForegroundColor Yellow
+            } else {
+                Write-Host "Cloning $url -> $dir ..."
+                git clone $url $dest
+            }
+        }
+    }
+}
+
+# --- Record the setup ---------------------------------------------------------
+
+$record = [ordered]@{
+    projectName     = $projectName
+    repoMode        = $repoMode
+    backendDir      = $backendDir
+    frontendDir     = $frontendDir
+    backendRepoUrl  = $backendRepoUrl
+    frontendRepoUrl = $frontendRepoUrl
+    backendStack    = $backendStack
+    frontendStack   = $frontendStack
+    backendUrl      = $backendUrl
+    frontendUrl     = $frontendUrl
+    dbUrl           = $dbUrl
+    backendBuild    = $backendBuild
+    backendTest     = $backendTest
+    backendLint     = $backendLint
+    frontendBuild   = $frontendBuild
+    frontendTest    = $frontendTest
+    frontendLint    = $frontendLint
+    mainBranch      = $mainBranch
+    setupAt         = (Get-Date -Format 'yyyy-MM-dd HH:mm')
+}
+$record | ConvertTo-Json | Set-Content $marker -Encoding UTF8
+
+# --- Offer to save a reusable profile -----------------------------------------
 
 if (-not $ConfigFile) {
     $slug = ($projectName.ToLower() -replace '[^a-z0-9]+', '-').Trim('-')
     if (-not $slug) { $slug = 'project' }
-    $save = Read-Host "Save these answers as a reusable profile (configs\$slug.json)? (y/n)"
+    $save = Read-Host "Save these answers as a profile (configs\$slug.json) for future clones? (y/n)"
     if ($save -eq 'y') {
-        $configsDir = Join-Path $TemplateRoot 'configs'
+        $configsDir = Join-Path $RepoRoot 'configs'
         if (-not (Test-Path $configsDir)) { New-Item -ItemType Directory -Force -Path $configsDir | Out-Null }
-        $profilePath = Join-Path $configsDir "$slug.json"
-        $installRecord.Remove('installedAt')
-        $installRecord.Remove('templateRoot')
-        $installRecord | ConvertTo-Json | Set-Content $profilePath -Encoding UTF8
-        Write-Host "Profile saved: $profilePath" -ForegroundColor Green
-        Write-Host "Reinstall/update later with:"
-        Write-Host "  .\scripts\setup.ps1 -TargetDir `"$TargetDir`" -ConfigFile `"configs\$slug.json`" -Force" -ForegroundColor Yellow
+        $record.Remove('setupAt')
+        $record | ConvertTo-Json | Set-Content (Join-Path $configsDir "$slug.json") -Encoding UTF8
+        Write-Host "Profile saved: configs\$slug.json" -ForegroundColor Green
     }
 }
 
-# ── Done ─────────────────────────────────────────────────────────────────────
+# --- Done ----------------------------------------------------------------------
 
 Write-Host ""
-Write-Host "Done! Pipeline installed in: $TargetDir" -ForegroundColor Green
+Write-Host "Done! This clone is now the '$projectName' workspace." -ForegroundColor Green
 Write-Host ""
-Write-Host "Next steps (in the target project):" -ForegroundColor Cyan
+Write-Host "Recommended: point this clone's git remote at the project's own repo" -ForegroundColor Cyan
+Write-Host "(keep the template as a second remote to pull pipeline updates):"
+Write-Host "  git remote rename origin template"
+Write-Host "  git remote add origin <your-project-repo-url>"
+Write-Host ""
+Write-Host "Next steps:" -ForegroundColor Cyan
 Write-Host "  1. Fill in the TODO sections in CLAUDE.md (stack conventions)"
 Write-Host "  2. Fill in AGENTS.md implementation rules"
 Write-Host "  3. Fill in GEMINI.md (project overview)"
 Write-Host "  4. Fill in docs/agents/00-operating-rules.md (dev setup)"
 Write-Host "  5. Complete docs/agents/backend-map.md and frontend-map.md"
-Write-Host "     (describe your module structure for Gemini to use during discovery)"
-Write-Host "  6. If using CodeGraph: run 'codegraph init -i' in the project root"
+Write-Host "  6. If using CodeGraph: run 'codegraph init -i' here"
 Write-Host ""
 Write-Host "To start the pipeline, tell Claude:"
 Write-Host '  "I want to add [feature]. Orchestrate the full pipeline."' -ForegroundColor Yellow
