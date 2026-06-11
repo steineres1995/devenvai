@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ticket Splitter"
+  short_description: "Split large features into ordered, independent tickets after Discovery."
+  default_prompt: "Run after DISCOVERY.md is validated. Score the feature complexity (files, domains, migrations, behaviors). If score >= 4, propose a ticket split and write .ai/TICKETS.md. Each ticket must be independently mergeable, have clear dependencies, and stay under 10 files."

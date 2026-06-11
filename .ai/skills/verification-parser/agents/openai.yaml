@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verification Parser"
+  short_description: "Classify lint/build/test errors as feature-caused vs pre-existing."
+  default_prompt: "Run this skill after every Docker verification command (lint, build, test). Compare errors against the list of files modified by the current feature branch. Only block on errors in files this feature touched. Document pre-existing errors separately in TASKS.md."

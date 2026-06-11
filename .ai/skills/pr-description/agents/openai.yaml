@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR Description"
+  short_description: "Auto-generate GitHub PR description from TASKS.md and git log."
+  default_prompt: "Run this skill after all TASKS.md steps are complete and Docker rebuild succeeds. Read TASKS.md, run git log and git diff --stat, then generate a ready-to-paste PR description in Spanish. Generate the description BEFORE resetting .ai/ files."

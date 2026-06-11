@@ -1,0 +1,4 @@
+interface:
+  display_name: "Discovery Validator"
+  short_description: "Validate DISCOVERY.md completeness using CodeGraph before designing."
+  default_prompt: "Run this skill immediately after reading .ai/DISCOVERY.md. Use codegraph_impact and codegraph_callers to find files missing from the discovery. If gaps are found, trigger the Amendment Protocol instead of proceeding to design."

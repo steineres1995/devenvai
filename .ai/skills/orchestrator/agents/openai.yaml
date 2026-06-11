@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orchestrator"
+  short_description: "Orchestrate the full Gemini → Claude → Codex pipeline from a single Claude session."
+  default_prompt: "Load this skill when the user describes a new feature to implement. Claude will invoke Gemini for discovery, design the solution itself, then invoke Codex for implementation. Includes two human-approval checkpoints between phases."
