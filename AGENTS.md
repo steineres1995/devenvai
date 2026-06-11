@@ -52,9 +52,11 @@ If a step fails, code doesn't compile, or the design is technically infeasible:
 5. If a step is blocked: document reason, mark Blocked, continue with
    independent steps if any, otherwise STOP
 6. Run full build from project root and document result in TASKS.md
-7. If Docker/build rebuild succeeds and all tasks completed without blocks:
-   a. Run .ai/skills/pr-description — generates the PR description
-   b. Empty .ai/DISCOVERY.md, .ai/DESIGN.md, .ai/TASKS.md
+7. If the full build succeeds and all tasks completed without blocks:
+   a. Run .ai/skills/security-review on the feature branch diff —
+      if the verdict is BLOQUEADO, mark the step blocked and STOP
+   b. Run .ai/skills/pr-description — generates the PR description
+   c. Empty .ai/DISCOVERY.md, .ai/DESIGN.md, .ai/TASKS.md
    Do NOT reset if there are blocked steps or pending verification.
 ```
 

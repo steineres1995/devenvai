@@ -82,9 +82,18 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 |-------|-------------|
 | `discovery-validator` | After Gemini — checks all impacted files are listed |
 | `ticket-splitter` | After discovery — splits large features into ordered tickets |
+| `api-contract` | During design — endpoint conventions checklist (errors, pagination, DTOs, permissions) |
+| `db-migrations` | During design/implementation — safe schema change checklist (backwards compat, indexes, rollback) |
 | `design-reviewer` | After design — verifies method signatures and file paths |
 | `verification-parser` | After each build/test — classifies errors as yours vs pre-existing |
+| `security-review` | After implementation — security pass over the feature diff; blocks the PR on findings |
 | `pr-description` | After each ticket — generates GitHub PR description |
+
+## Subagents
+
+| Agent | Purpose |
+|-------|---------|
+| `.claude/agents/code-reviewer` | After Codex finishes — reviews the diff against DESIGN.md for design fidelity, scope creep, and quality before the PR description is accepted |
 
 ## Requirements
 

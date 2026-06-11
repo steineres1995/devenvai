@@ -1,0 +1,4 @@
+interface:
+  display_name: "API Contract"
+  short_description: "Keep every endpoint consistent: errors, pagination, DTOs, validation, permissions."
+  default_prompt: "Load this skill during the Design phase when the ticket adds or modifies endpoints. Apply the endpoint checklist to every API change in DESIGN.md."

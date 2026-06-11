@@ -159,7 +159,10 @@ Claude actúa como Designer Agent. El alcance del diseño es **solo el ticket ac
 Seguir el flujo completo definido en `CLAUDE.md`:
 
 1. Leer `.ai/DISCOVERY.md` (y el alcance del ticket actual si hay `TICKETS.md`)
-2. Cargar la domain skill correspondiente de `.ai/skills/` según el módulo afectado
+2. Cargar la domain skill correspondiente de `.ai/skills/` según el módulo afectado.
+   Además, según el tipo de cambio:
+   - Toca endpoints → cargar `.ai/skills/api-contract`
+   - Cambia el esquema de base de datos → cargar `.ai/skills/db-migrations`
 3. Diseñar entidades, DTOs, servicios, RBAC, eventos — **scope limitado al ticket**
 4. Escribir `.ai/DESIGN.md` con el formato exacto del template
 5. Ejecutar `design-reviewer` para verificar firmas y rutas
@@ -234,9 +237,20 @@ Si aparece `[ ] Bloqueado`, reportar al usuario con el error exacto y esperar in
 
 ---
 
+## Paso 3.5 — Review post-implementación
+
+Cuando Codex termine y `.ai/TASKS.md` muestre todos los pasos completados, **antes** de aceptar la PR description:
+
+1. **Code review de fidelidad:** lanzar el subagente `code-reviewer` (definido en `.claude/agents/code-reviewer.md`). Compara el diff contra `DESIGN.md`: pasos implementados, scope creep, calidad.
+2. **Security review:** ejecutar `.ai/skills/security-review` sobre el diff de la feature branch.
+
+**Si alguno da veredicto bloqueante:** presentar los hallazgos al usuario y pedir decisión (corregir con Codex / corregir manualmente / aceptar el riesgo). No avanzar al Paso 4 hasta resolver.
+
+---
+
 ## Paso 4 — Cierre de ticket e iteración
 
-Cuando Codex termine y `.ai/TASKS.md` muestre todos los pasos completados:
+Con ambos reviews aprobados:
 
 1. Leer la PR description generada por `pr-description` del output de Codex.
 2. Presentarla al usuario lista para copiar.

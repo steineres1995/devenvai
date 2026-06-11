@@ -1,0 +1,4 @@
+interface:
+  display_name: "Security Review"
+  short_description: "Pre-PR security pass over the feature diff: auth, validation, injection, data exposure, secrets."
+  default_prompt: "Run this skill on the feature branch diff after implementation completes and before generating the PR description. Block the PR if there are security findings."

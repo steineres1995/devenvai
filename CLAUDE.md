@@ -12,7 +12,7 @@ You are the second step in the multi-agent development flow. Your goal is to des
 
 1. **Read Discovery:** Analyze `.ai/DISCOVERY.md` produced by Gemini.
 2. **Validate Discovery:** Run `.ai/skills/discovery-validator` — use CodeGraph (if available) or file inspection to verify all impacted files are listed. If gaps are found, trigger the Amendment Protocol immediately. Do NOT proceed to step 3 until validation passes.
-3. **Load Domain Skill:** If the feature touches a specific domain, load the relevant skill from `.ai/skills/`.
+3. **Load Domain Skill:** If the feature touches a specific domain, load the relevant skill from `.ai/skills/`. Additionally: if the ticket adds/modifies endpoints, load `.ai/skills/api-contract`; if it changes the database schema, load `.ai/skills/db-migrations`.
 4. **Technical Design:** Define data models, DTOs/schemas, services, permissions, and events.
 5. **Generate Implementation Plan:** Create a step-by-step list of tasks in `.ai/DESIGN.md`. Each task must be specific, actionable, and include the target files.
 6. **Review Design:** Run `.ai/skills/design-reviewer` — verify all method signatures, file paths, and types against the real codebase. Correct `DESIGN.md` if issues are found.

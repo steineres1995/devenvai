@@ -1,0 +1,4 @@
+interface:
+  display_name: "DB Migrations"
+  short_description: "Safe schema changes: backwards compatibility, indexes, backfill, rollback."
+  default_prompt: "Load this skill when the ticket changes the database schema. Apply the design checklist in DESIGN.md and the implementation checklist during the migration steps."
