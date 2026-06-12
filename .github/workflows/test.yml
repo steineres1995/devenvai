@@ -1,0 +1,18 @@
+name: Pipeline template tests
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  pester:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Pester tests
+        shell: pwsh
+        run: |
+          Install-Module Pester -MinimumVersion 5.0 -Force -SkipPublisherCheck
+          Invoke-Pester -Path tests -Output Detailed -CI

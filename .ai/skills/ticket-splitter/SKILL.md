@@ -97,6 +97,11 @@ Ticket 3 — Cambios en módulo Notifications (independiente)
 **Incluye migración:** sí / no
 **Complejidad estimada:** [N pasos de implementación aprox.]
 
+**Criterios de aceptación:**
+- [ ] [Comportamiento observable y verificable, ej: "POST /certs devuelve 201 con el cert creado y 403 sin el scope certs:write"]
+- [ ] [Otro criterio — cada uno debe poder verificarse con un test, un curl o una acción de UI concreta]
+- [ ] Build, tests y lint pasan sin errores nuevos (verification-parser APROBADO)
+
 ---
 
 ## Ticket 2: [Nombre descriptivo] — [PENDIENTE]
@@ -134,6 +139,7 @@ Orden de ejecución: 1 → 2 → 3
 
 ## Reglas de división
 
+- **Cada ticket debe tener criterios de aceptación verificables.** Son el contrato contra el que el `code-reviewer` revisa al final; sin criterios no hay forma objetiva de declarar el ticket completado.
 - **Cada ticket debe poder hacer merge a `develop` de forma independiente** sin romper la app.
 - **Nunca dividir en medio de una migración.** Si hay migración, va entera en un ticket.
 - **El backend va antes que el frontend** cuando hay dependencia de API.

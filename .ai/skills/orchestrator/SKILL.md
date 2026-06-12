@@ -250,7 +250,9 @@ El implementador depende del modo determinado en el Paso 0.
 
 ### Modo Claude (por defecto)
 
-Claude pasa a actuar como Implementer Agent siguiendo `AGENTS.md` al pie de la letra:
+**Preferir el subagente `implementer`** (definido en `.claude/agents/implementer.md`): lanzarlo con el ticket actual y dejar que implemente en contexto aislado — así el orquestador no quema contexto en features de varios tickets. El subagente devuelve un resumen autocontenido; verificar contra `.ai/TASKS.md`.
+
+Si el subagente no está disponible o la feature es un único ticket chico, implementar inline: Claude pasa a actuar como Implementer Agent siguiendo `AGENTS.md` al pie de la letra:
 
 1. Leer `.ai/DESIGN.md` completo.
 2. Crear `.ai/TASKS.md` con todos los pasos del plan en estado `[ ]` pendiente.

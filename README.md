@@ -97,7 +97,19 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 
 | Agent | Purpose |
 |-------|---------|
-| `.claude/agents/code-reviewer` | After the implementer finishes — reviews the diff against DESIGN.md for design fidelity, scope creep, and quality before the PR description is accepted |
+| `.claude/agents/implementer` | Claude mode (default) — implements each ticket in an isolated context so the orchestrator session stays lean |
+| `.claude/agents/code-reviewer` | After the implementer finishes — reviews the diff against DESIGN.md and the ticket's acceptance criteria for design fidelity, scope creep, and quality before the PR description is accepted |
+
+## Slash commands
+
+| Command | Purpose |
+|---------|---------|
+| `/pipeline <feature>` | Start the orchestrated pipeline (add "con codex" to opt into Codex) |
+| `/resume` | Resume a paused pipeline from `.ai/STATE.json` |
+
+## Tests
+
+`tests/pipeline.Tests.ps1` (Pester 5) covers the guardrail hooks and a non-interactive `setup.ps1` smoke test. CI runs them on every push/PR (`.github/workflows/test.yml`). Locally: `Invoke-Pester -Path tests`.
 
 ## Requirements
 
