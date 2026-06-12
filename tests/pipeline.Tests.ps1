@@ -70,6 +70,14 @@ Describe 'guard-git hook' {
     It 'never blocks on unparseable input' {
         (Invoke-Guard $GuardGit 'not json at all').ExitCode | Should -Be 0
     }
+    It 'honors the GITFLOW_GUARD_ALLOW escape hatch' {
+        $env:GITFLOW_GUARD_ALLOW = '1'
+        try {
+            (Invoke-Guard $GuardGit (GitCmdJson 'git push origin main' $featureRepo)).ExitCode | Should -Be 0
+        } finally {
+            Remove-Item Env:GITFLOW_GUARD_ALLOW -ErrorAction SilentlyContinue
+        }
+    }
     It 'reports the reason on stderr when blocking' {
         (Invoke-Guard $GuardGit (GitCmdJson 'git push origin main' $featureRepo)).Output | Should -Match 'GitFlow guard'
     }
