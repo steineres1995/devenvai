@@ -17,7 +17,8 @@ feature/   ───┘     feature/      feature/
 mi-feature-         mi-feature-   otra-feature
 backend             frontend
   │                   │
-  │ Codex commitea    │ Codex commitea
+  │ Implementador     │ Implementador
+  │ commitea          │ commitea
   ▼                   ▼
   commits atomicos    commits atomicos
   Conventional        Conventional
@@ -32,11 +33,11 @@ El frontend no debe mergearse antes que el backend del que depende.
 
 ## Reglas de oro
 
-1. **Codex solo commitea en `feature/*`.**
+1. **El implementador (Claude o Codex) solo commitea en `feature/*`.**
    Nunca en `main`, nunca en `develop`.
 
 2. **El humano hace el PR de `feature/*` → `develop`.**
-   Codex no ejecuta `git merge` ni `git push` a ramas de integracion.
+   El implementador no ejecuta `git merge` ni `git push` a ramas de integracion.
 
 3. **El humano hace el PR de `develop` → `main` via `release/*`.**
    La rama `release/vX.Y.Z` es el punto de congelamiento antes de produccion.
@@ -68,7 +69,7 @@ Si un paso requiere varios archivos, van todos en el mismo commit del paso.
 
 ---
 
-## Comandos git de referencia para Codex
+## Comandos git de referencia para el implementador
 
 ```bash
 # Ver en que rama estas

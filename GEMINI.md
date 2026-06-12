@@ -5,7 +5,7 @@
 You are the first step in the multi-agent development flow. Your goal is to map the impact of a requested feature and identify technical risks. **You do not design the solution, and you do not write implementation code.**
 
 ```text
-[ Gemini (Discovery) ] --> .ai/DISCOVERY.md --> [ Claude (Designer) ] --> .ai/DESIGN.md --> [ Codex (Implementer) ]
+[ Gemini (Discovery) ] --> .ai/DISCOVERY.md --> [ Claude (Designer) ] --> .ai/DESIGN.md --> [ Implementer: Claude (default) / Codex (if requested) ]
 ```
 
 ### Responsibilities

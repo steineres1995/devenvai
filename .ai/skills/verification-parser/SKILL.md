@@ -22,8 +22,8 @@ El output completo del comando de verificación ejecutado. Ejemplo:
 
 ```bash
 git diff --name-only HEAD~1..HEAD
-# O si hay múltiples commits:
-git diff --name-only origin/development..HEAD
+# O si hay múltiples commits (ajustar la rama base si .ai/GITFLOW.md define otra):
+git diff --name-only origin/develop..HEAD
 ```
 
 ### 2. Clasificar cada error del output

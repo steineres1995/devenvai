@@ -25,7 +25,7 @@ Para cada cambio de esquema propuesto en `DESIGN.md`:
 - **Tamaño de tabla:** si la tabla es grande, ¿la migración bloquea? (ALTER con default en algunas bases reescribe la tabla). Flaggear como riesgo en el diseño.
 - **Coherencia con migraciones previas:** verificar que la columna no exista ya con otro tipo (paso 4 del `design-reviewer`).
 
-## Checklist de implementación (para Codex)
+## Checklist de implementación (para el implementador)
 
 1. Generar la migración con [MIGRATION_GENERATE_CMD] después de modificar la entity.
 2. Revisar el SQL generado antes de commitear — el generador a veces incluye cambios no relacionados.

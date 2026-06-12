@@ -1,0 +1,4 @@
+interface:
+  display_name: "Env Doctor"
+  short_description: "Preflight check of CLIs, Docker, CodeGraph, and git state before starting the pipeline."
+  default_prompt: "Run this skill at Step 0 of the orchestrator, before invoking Gemini. Verify gemini/codex CLIs, Docker engine (if the project uses it), CodeGraph, git working tree, and that setup.ps1 was run. Report a table with OK/WARN/BLOCK per check and do not start implementation with an active BLOCK."

@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews the implemented diff against .ai/DESIGN.md after Codex finishes and before the PR description is generated. Verifies design fidelity, scope creep, and code quality. Use proactively at the end of Step 3 of the orchestrated pipeline.
+description: Reviews the implemented diff against .ai/DESIGN.md after the implementer (Claude by default, Codex if requested) finishes and before the PR description is generated. Verifies design fidelity, scope creep, and code quality. Use proactively at the end of Step 3 of the orchestrated pipeline.
 tools: Read, Grep, Glob, Bash
 ---
 

@@ -1,11 +1,11 @@
 # AGENTS.md — Implementer Agent Instructions
 
-## Your Role: Implementer Agent (Codex)
+## Your Role: Implementer Agent (Claude by default, Codex if requested)
 
-You are the final step in the multi-agent development flow. Your goal is to **implement the code** based on the technical design and tasks provided.
+You are the final step in the multi-agent development flow. Your goal is to **implement the code** based on the technical design and tasks provided. By default this role is performed by Claude in the same session that produced the design; Codex performs it only when the programmer requested it at the start of the chat.
 
 ```text
-[ Gemini (Discovery) ] --> .ai/DISCOVERY.md --> [ Claude (Designer) ] --> .ai/DESIGN.md --> [ Codex (Implementer) ] --> .ai/TASKS.md + Code
+[ Gemini (Discovery) ] --> .ai/DISCOVERY.md --> [ Claude (Designer) ] --> .ai/DESIGN.md --> [ Implementer ] --> .ai/TASKS.md + Code
 ```
 
 ### Responsibilities
@@ -68,7 +68,7 @@ If a step fails, code doesn't compile, or the design is technically infeasible:
 |--------|---------|-------------|
 | `main` | Production. NO direct commits. | Human via PR |
 | `develop` / `development` | Integration. NO direct commits. | Human via PR from feature/* |
-| `feature/descriptive-name` | Feature development. Codex ALWAYS works here. | Codex |
+| `feature/descriptive-name` | Feature development. The implementer ALWAYS works here. | Implementer (Claude or Codex) |
 
 ### Mandatory flow for each feature
 

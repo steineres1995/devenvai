@@ -1,6 +1,6 @@
 ---
 name: ticket-splitter
-description: Evaluate feature complexity after Discovery and split large features into ordered, independent tickets. Each ticket is small enough for one Codex session. Run automatically when DISCOVERY.md reports high complexity.
+description: Evaluate feature complexity after Discovery and split large features into ordered, independent tickets. Each ticket is small enough for one implementation session. Run automatically when DISCOVERY.md reports high complexity.
 ---
 
 # Ticket Splitter

@@ -1,14 +1,14 @@
 ---
 name: orchestrator
-description: Claude orchestrates the full Gemini → Claude → Codex pipeline from a single session. Load when the user describes a new feature, bugfix, or refactor to implement end-to-end.
+description: Claude orchestrates the full pipeline (Gemini discovery → Claude design → Claude implementation by default, or Codex if the user requested it at chat start) from a single session. Load when the user describes a new feature, bugfix, or refactor to implement end-to-end.
 ---
 
 # Pipeline Orchestrator
 
-Claude es el agente central. Invoca Gemini para Discovery, evalúa complejidad, divide en tickets si hace falta, diseña cada ticket, e invoca Codex para la implementación. Hay checkpoints obligatorios donde el humano aprueba antes de continuar.
+Claude es el agente central. Invoca Gemini para Discovery, evalúa complejidad, divide en tickets si hace falta, diseña cada ticket y **lo implementa por defecto**. Codex solo se usa como implementador si el programador lo pidió explícitamente al inicio del chat. Hay checkpoints obligatorios donde el humano aprueba antes de continuar.
 
 ```
-[Usuario describe feature]
+[Usuario describe feature]  (opcional: "implementar con Codex")
        ↓
 [Claude] → gemini --yolo → DISCOVERY.md
        ↓
@@ -23,7 +23,8 @@ Claude es el agente central. Invoca Gemini para Discovery, evalúa complejidad, 
   Para cada ticket (en orden de dependencias):
     [Claude] diseña → DESIGN.md
     ⏸ CHECKPOINT: Usuario aprueba diseño
-    [Claude] → codex → TASKS.md + código
+    [Claude implementa] → TASKS.md + código   (modo por defecto)
+      — o si el usuario pidió Codex: [Claude] → codex → TASKS.md + código
     [Claude] genera PR description
     ⏸ CHECKPOINT: ¿Continuar con el siguiente ticket?
        ↓
@@ -32,10 +33,42 @@ Claude es el agente central. Invoca Gemini para Discovery, evalúa complejidad, 
 
 ---
 
-## Paso 0 — Verificar precondiciones
+## Paso 0 — Verificar precondiciones y modo de implementación
 
-Antes de empezar, verificar que `.ai/DISCOVERY.md`, `.ai/DESIGN.md`, `.ai/TASKS.md` y `.ai/TICKETS.md` estén vacíos.
-Si no están vacíos, avisar al usuario: hay una feature en curso. Preguntar si quiere abortarla o continuarla.
+### Leer el estado del pipeline
+
+Leer `.ai/STATE.json` primero:
+- **`active: false`** → no hay feature en curso; pipeline nuevo. Verificar igualmente que `.ai/DISCOVERY.md`, `.ai/DESIGN.md`, `.ai/TASKS.md` y `.ai/TICKETS.md` estén vacíos (si no lo están, el estado quedó inconsistente — avisar al usuario).
+- **`active: true`** → hay una feature en curso. Anunciar al usuario qué feature, en qué fase y con qué modo de implementación quedó, y preguntar si quiere **continuarla** (retomar desde `phase`/`currentTicket` con el `implementerMode` guardado — NO re-decidir el modo) o **abortarla** (limpiar `.ai/` y resetear `STATE.json`).
+
+### Correr env-doctor
+
+Ejecutar `.ai/skills/env-doctor` para verificar el entorno (CLIs autenticados, Docker si aplica, CodeGraph, working tree). No iniciar el pipeline con checks bloqueantes en rojo.
+
+### Determinar el modo de implementación (solo pipeline nuevo)
+
+- **Modo Claude (por defecto):** si el usuario NO mencionó a Codex al describir la feature, Claude diseña e implementa. No preguntar — asumir este modo.
+- **Modo Codex (opt-in):** solo si el usuario pidió explícitamente usar Codex al inicio del chat (p. ej. "implementá con Codex", "usá codex"). En este modo, verificar que el CLI `codex` esté disponible.
+
+El modo queda fijo para toda la feature (incluso si se retoma en otra sesión: se lee de `STATE.json`). Anunciar el modo al usuario al iniciar el pipeline: *"Modo de implementación: [Claude / Codex]"*.
+
+### Mantener STATE.json
+
+Escribir `.ai/STATE.json` al iniciar el pipeline y **actualizarlo en cada checkpoint y cambio de fase**:
+
+```json
+{
+  "active": true,
+  "feature": "kebab-case-slug",
+  "implementerMode": "claude | codex",
+  "phase": "discovery | design | implementation | review | done",
+  "currentTicket": 2,
+  "featureBranch": "feature/nombre",
+  "updated": "YYYY-MM-DD"
+}
+```
+
+`currentTicket` es `null` si la feature no se dividió. Al cierre final del pipeline, resetear a `{"active": false, ...}` con el resto en `null`.
 
 ---
 
@@ -56,13 +89,21 @@ No diseñes la solución. No escribas código. Solo mapea el impacto.
 
 ### Invocar Gemini
 
-Usar `mcp__Desktop_Commander__start_process` para correr en la raíz del proyecto:
+⚠️ **Quirks conocidos del CLI de Gemini (aprendidos en corridas reales):**
+- Prompts multilínea como argumento de `-p` **fallan** con "Cannot use both a positional prompt and --prompt". Pasar el prompt completo por **stdin** y usar un `-p` corto (o ninguno).
+- En carpetas que Gemini no conoce, agrega `--skip-trust` o el CLI se queda esperando confirmación de trust.
+- Si necesita leer otro repo (modo workspace), usar `--include-directories <ruta>`.
+
+Escribir el prompt a un archivo temporal y pasarlo por stdin. Usar `mcp__Desktop_Commander__start_process` (o el shell disponible) para correr en la raíz del proyecto:
 
 ```powershell
-gemini --yolo -p "[PROMPT CONSTRUIDO ARRIBA]"
+Set-Content -Path .ai\gemini-prompt.txt -Value @'
+[PROMPT CONSTRUIDO ARRIBA]
+'@ -Encoding utf8
+Get-Content .ai\gemini-prompt.txt -Raw | gemini --yolo --skip-trust
 ```
 
-Esperar a que el proceso termine. Verificar con `read_process_output` hasta que haya salida o timeout de 3 minutos.
+Esperar a que el proceso termine. Verificar con `read_process_output` hasta que haya salida o timeout de 3 minutos. Borrar `.ai\gemini-prompt.txt` al terminar.
 
 Si Gemini no está disponible como comando, pedirle al usuario que lo ejecute manualmente en su terminal y que avise cuando termine.
 
@@ -203,9 +244,30 @@ Presentar al usuario:
 
 ---
 
-## Paso 3 — Implementación con Codex
+## Paso 3 — Implementación
 
-### Construir el prompt de Codex
+El implementador depende del modo determinado en el Paso 0.
+
+### Modo Claude (por defecto)
+
+Claude pasa a actuar como Implementer Agent siguiendo `AGENTS.md` al pie de la letra:
+
+1. Leer `.ai/DESIGN.md` completo.
+2. Crear `.ai/TASKS.md` con todos los pasos del plan en estado `[ ]` pendiente.
+3. Verificar/crear la feature branch según las reglas de GitFlow de `AGENTS.md`.
+4. Implementar cada paso en orden, con commits atómicos (Conventional Commits).
+5. Después de cada comando de verificación, correr `.ai/skills/verification-parser`:
+   - Veredicto BLOCKED → marcar `[ ] Bloqueado` en `TASKS.md`, aplicar el Blocking Protocol de `AGENTS.md` y reportar al usuario.
+   - Veredicto APPROVED → marcar `[x]` completado.
+6. Al terminar todos los pasos, correr el build completo y documentar el resultado en `TASKS.md`.
+
+Reglas que se mantienen del modo diseño: implementar EXACTAMENTE lo definido en `DESIGN.md` — sin improvisar, sin "heroic fixes". Si algo es infeasible, marcar bloqueado y volver al diseño (tag `[REQUIRES DESIGN REVIEW]`).
+
+Al terminar, continuar directo al Paso 3.5.
+
+### Modo Codex (solo si el usuario lo pidió al inicio del chat)
+
+#### Construir el prompt de Codex
 
 ```
 Eres el Implementer Agent de [PROJECT_NAME]. 
@@ -218,19 +280,26 @@ Al finalizar, genera la PR description con .ai/skills/pr-description.
 NO vacíes los archivos .ai/ — eso lo hace el orquestador.
 ```
 
-### Invocar Codex
+#### Invocar Codex
 
-Usar `mcp__Desktop_Commander__start_process` para correr en la raíz del proyecto:
+⚠️ **Quirks conocidos del CLI de Codex (aprendidos en corridas reales):**
+- Usar `codex exec` (modo headless) con el prompt por **stdin** — el modo interactivo no sirve para orquestación.
+- El sandbox por defecto **bloquea red y Docker**. Si el plan incluye `pnpm install`, migraciones contra una base en Docker, o cualquier acceso a red, hace falta `--dangerously-bypass-approvals-and-sandbox`. Acotar el riesgo limitando en el prompt qué archivos puede tocar.
+
+Usar `mcp__Desktop_Commander__start_process` (o el shell disponible) para correr en la raíz del proyecto:
 
 ```powershell
-codex "[PROMPT CONSTRUIDO ARRIBA]"
+Set-Content -Path .ai\codex-prompt.txt -Value @'
+[PROMPT CONSTRUIDO ARRIBA]
+'@ -Encoding utf8
+Get-Content .ai\codex-prompt.txt -Raw | codex exec --dangerously-bypass-approvals-and-sandbox
 ```
 
-Codex es interactivo — monitorear con `read_process_output` e `interact_with_process` si requiere confirmaciones.
+(Omitir `--dangerously-bypass-approvals-and-sandbox` si el plan no necesita red ni Docker.) Borrar `.ai\codex-prompt.txt` al terminar.
 
-Si Codex no está disponible, pedirle al usuario que lo corra manualmente.
+Si Codex no está disponible, ofrecer al usuario cambiar al modo Claude (por defecto) o correrlo manualmente.
 
-### Monitorear progreso
+#### Monitorear progreso
 
 Leer `.ai/TASKS.md` periódicamente para ver el estado de cada paso.
 Si aparece `[ ] Bloqueado`, reportar al usuario con el error exacto y esperar instrucciones.
@@ -239,12 +308,12 @@ Si aparece `[ ] Bloqueado`, reportar al usuario con el error exacto y esperar in
 
 ## Paso 3.5 — Review post-implementación
 
-Cuando Codex termine y `.ai/TASKS.md` muestre todos los pasos completados, **antes** de aceptar la PR description:
+Cuando el implementador termine y `.ai/TASKS.md` muestre todos los pasos completados, **antes** de aceptar la PR description:
 
-1. **Code review de fidelidad:** lanzar el subagente `code-reviewer` (definido en `.claude/agents/code-reviewer.md`). Compara el diff contra `DESIGN.md`: pasos implementados, scope creep, calidad.
+1. **Code review de fidelidad:** lanzar el subagente `code-reviewer` (definido en `.claude/agents/code-reviewer.md`). Compara el diff contra `DESIGN.md`: pasos implementados, scope creep, calidad. Este review es obligatorio en ambos modos — en modo Claude sirve como segundo par de ojos sobre el propio código.
 2. **Security review:** ejecutar `.ai/skills/security-review` sobre el diff de la feature branch.
 
-**Si alguno da veredicto bloqueante:** presentar los hallazgos al usuario y pedir decisión (corregir con Codex / corregir manualmente / aceptar el riesgo). No avanzar al Paso 4 hasta resolver.
+**Si alguno da veredicto bloqueante:** presentar los hallazgos al usuario y pedir decisión (corregir con el implementador / corregir manualmente / aceptar el riesgo). No avanzar al Paso 4 hasta resolver.
 
 ---
 
@@ -252,7 +321,7 @@ Cuando Codex termine y `.ai/TASKS.md` muestre todos los pasos completados, **ant
 
 Con ambos reviews aprobados:
 
-1. Leer la PR description generada por `pr-description` del output de Codex.
+1. Leer la PR description generada por `pr-description` (en modo Claude la genera Claude; en modo Codex viene del output de Codex).
 2. Presentarla al usuario lista para copiar.
 3. Actualizar `.ai/TICKETS.md`: marcar el ticket actual como `COMPLETADO`.
 4. Vaciar `.ai/DESIGN.md` y `.ai/TASKS.md` para el próximo ticket.
@@ -274,13 +343,14 @@ Tickets restantes:
 ```
 
 **Si el usuario confirma:** volver al Paso 2 con el siguiente ticket.
-**Si pausa:** dejar `TICKETS.md` con el estado actual. El pipeline puede retomarse en otra sesión leyendo `TICKETS.md`.
+**Si pausa:** dejar `TICKETS.md` con el estado actual y actualizar `STATE.json` (`phase`, `currentTicket`). El pipeline puede retomarse en otra sesión: el Paso 0 lee `STATE.json` y recupera fase, ticket y modo de implementación.
 **Si cancela:** preguntar si limpiar todo o mantener `TICKETS.md` como referencia.
 
 ### Cierre final (todos los tickets completados)
 
 Cuando todos los tickets estén `COMPLETADO` en `TICKETS.md`:
 - Vaciar `.ai/DISCOVERY.md`, `.ai/DESIGN.md`, `.ai/TASKS.md`, `.ai/TICKETS.md`
+- Resetear `.ai/STATE.json` a `{"active": false}` con el resto de campos en `null`
 - Informar al usuario: *"Pipeline completo. Todos los PRs están listos para review."*
 
 ---
@@ -290,9 +360,9 @@ Cuando todos los tickets estén `COMPLETADO` en `TICKETS.md`:
 | Situación | Acción |
 |-----------|--------|
 | Gemini no disponible | Pedir al usuario que corra el comando manualmente y avise |
-| Codex no disponible | Ídem, o ofrecer quedarse en el pipeline hasta Design solamente |
+| Codex no disponible (modo Codex) | Ofrecer cambiar al modo Claude, o que el usuario lo corra manualmente |
 | Discovery con gaps irresolubles | Escalar al usuario — no proceder al diseño |
-| Codex bloqueado en un paso | Presentar el error, pedir decisión: fix manual / rediseñar / abortar |
+| Implementador bloqueado en un paso | Presentar el error, pedir decisión: fix manual / rediseñar / abortar |
 | Docker rebuild falla | Reportar errores parseados por `verification-parser` |
 
 ---

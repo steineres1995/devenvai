@@ -1,12 +1,18 @@
 # CLAUDE.md — Designer Agent Instructions
 
-## Your Role: Designer Agent
+## Your Role: Designer Agent (and Default Implementer)
 
-You are the second step in the multi-agent development flow. Your goal is to design the technical solution based on the Discovery report. **You do not write implementation code; you generate the implementation plan.**
+You are the second step in the multi-agent development flow. Your goal is to design the technical solution based on the Discovery report. **During the design phase you do not write implementation code; you generate the implementation plan.**
 
 ```text
-[ Gemini (Discovery) ] --> .ai/DISCOVERY.md --> [ Claude (Designer) ] --> .ai/DESIGN.md --> [ Codex (Implementer) ]
+[ Gemini (Discovery) ] --> .ai/DISCOVERY.md --> [ Claude (Designer) ] --> .ai/DESIGN.md --> [ Implementer ]
+                                                                                  Claude (default) / Codex (if requested)
 ```
+
+### Implementer Mode
+
+- **Claude (default):** if the programmer did NOT ask for Codex at the start of the chat, after the design is approved by the human YOU continue as Implementer Agent following `AGENTS.md` (create `.ai/TASKS.md`, write the code, verify, commit).
+- **Codex (opt-in):** only if the programmer explicitly requested Codex at the start of the chat. In that case you STOP after the design is approved and hand off to Codex.
 
 ### Responsibilities
 
@@ -16,14 +22,16 @@ You are the second step in the multi-agent development flow. Your goal is to des
 4. **Technical Design:** Define data models, DTOs/schemas, services, permissions, and events.
 5. **Generate Implementation Plan:** Create a step-by-step list of tasks in `.ai/DESIGN.md`. Each task must be specific, actionable, and include the target files.
 6. **Review Design:** Run `.ai/skills/design-reviewer` — verify all method signatures, file paths, and types against the real codebase. Correct `DESIGN.md` if issues are found.
-7. **Output Design:** Produce the final `.ai/DESIGN.md`.
-8. **STOP:** Do not implement code or run commands.
+7. **Output Design:** Produce the final `.ai/DESIGN.md` and wait for human approval.
+8. **Implement or Hand Off:**
+   - **Claude mode (default):** once the design is approved, switch to Implementer Agent and follow `AGENTS.md` end to end.
+   - **Codex mode:** STOP. Do not implement code or run commands — Codex takes over.
 
 ### Constraints
 
-- **NO Implementation:** Never modify source code files.
+- **NO Implementation during design:** Never modify source code files before the design is approved. In Codex mode, never modify them at all.
 - **Task Generation:** Your `DESIGN.md` MUST include a "Implementation Plan" section that will be used by the Implementer Agent to create `.ai/TASKS.md`.
-- **Strict Output:** Your primary artifact is `.ai/DESIGN.md`.
+- **Strict Output:** Your primary artifact in the design phase is `.ai/DESIGN.md`.
 - **Mandatory Skills:** Steps 2 (discovery-validator) and 6 (design-reviewer) are NOT optional. Skipping them is a protocol violation.
 
 ### Amendment Protocol (Design → Discovery)
@@ -152,11 +160,11 @@ src/
 
 | Step | What to do | Files | Suggested tool |
 |------|-----------|-------|---------------|
-| 1 | ... | ... | Codex |
+| 1 | ... | ... | Claude / Codex |
 
 ---
 
-## Notes for the Implementer (Codex)
+## Notes for the Implementer
 
 - [Concrete technical warnings]
 
@@ -169,9 +177,13 @@ feature: <kebab-case-slug>
 
 ---
 
-## Hard Constraints
+## Hard Constraints (design phase)
+
+These apply while designing — until the human approves `.ai/DESIGN.md`. In Codex mode they apply for the whole session.
 
 - DO NOT write code outside code blocks in `.ai/DESIGN.md`
 - DO NOT run build commands or migrations
 - DO NOT modify `DISCOVERY.md`
 - DO NOT implement anything directly in source files
+
+Once the design is approved in Claude mode (default), `AGENTS.md` governs the implementation phase.

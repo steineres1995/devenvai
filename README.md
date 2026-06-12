@@ -1,15 +1,16 @@
 # AI Pipeline Template
 
-Multi-agent development pipeline: **Gemini → Claude → Codex**, orchestrated from a single Claude session.
+Multi-agent development pipeline: **Gemini → Claude (design + implementation)**, orchestrated from a single Claude session. Codex is used as implementer **only if you ask for it at the start of the chat**.
 
 ```
-[You] → describe feature
+[You] → describe feature ("...implement with Codex" to opt in)
   ↓
 [Claude] → Gemini (discovery) → validates → splits into tickets if large
   ↓
 [Claude] → designs each ticket → reviews against real code
   ↓
-[Claude] → Codex (implements) → parses errors → generates PR description
+[Claude implements] → parses errors → generates PR description
+  (or, if you requested it: [Claude] → Codex implements)
 ```
 
 ## Setup (clone-per-project)
@@ -63,16 +64,18 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 |------|---------|
 | `GEMINI.md` | Instructions for Gemini as Discovery Agent |
 | `CLAUDE.md` | Instructions for Claude as Designer Agent |
-| `AGENTS.md` | Instructions for Codex as Implementer Agent |
+| `AGENTS.md` | Instructions for the Implementer Agent (Claude by default, Codex if requested) |
 | `ORCHESTRATOR.md` | How the orchestrated pipeline works |
+| `.ai/STATE.json` | Pipeline state (mode, phase, ticket) — enables resume across sessions |
 | `.ai/DISCOVERY.md` | Gemini's output (auto-populated, auto-cleared) |
 | `.ai/TICKETS.md` | Ticket list when feature is split (auto-managed) |
 | `.ai/DESIGN.md` | Claude's output per ticket (auto-populated, auto-cleared) |
-| `.ai/TASKS.md` | Codex's progress tracking (auto-managed) |
+| `.ai/TASKS.md` | Implementer's progress tracking (auto-managed) |
 | `.ai/GITFLOW.md` | Branch and commit rules |
 | `.ai/skills/` | Auto-activated skills for each pipeline phase |
 | `docs/agents/` | Project-specific context files for agents |
 | `scripts/setup.ps1` | One-time setup per clone — personalizes the pipeline in place |
+| `scripts/hooks/` | PreToolUse guardrails wired in `.claude/settings.json` — block force push, commits on protected branches, edits to `.env*` |
 | `configs/` | Saved per-project profiles for non-interactive setup re-runs |
 | `.ai/pipeline.config.json` | Record of the applied setup values (created by setup) |
 
@@ -80,6 +83,7 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 
 | Skill | When it runs |
 |-------|-------------|
+| `env-doctor` | Step 0 — preflight: CLIs authenticated, Docker up, CodeGraph, clean git tree |
 | `discovery-validator` | After Gemini — checks all impacted files are listed |
 | `ticket-splitter` | After discovery — splits large features into ordered tickets |
 | `api-contract` | During design — endpoint conventions checklist (errors, pagination, DTOs, permissions) |
@@ -93,12 +97,12 @@ Claude loads `.ai/skills/orchestrator` and runs everything, pausing for your app
 
 | Agent | Purpose |
 |-------|---------|
-| `.claude/agents/code-reviewer` | After Codex finishes — reviews the diff against DESIGN.md for design fidelity, scope creep, and quality before the PR description is accepted |
+| `.claude/agents/code-reviewer` | After the implementer finishes — reviews the diff against DESIGN.md for design fidelity, scope creep, and quality before the PR description is accepted |
 
 ## Requirements
 
 - `gemini` CLI installed and authenticated (`gemini --version`)
-- `codex` CLI installed and authenticated (`codex --version`)
+- `codex` CLI installed and authenticated (`codex --version`) — only if you plan to request Codex mode
 - CodeGraph installed (optional): `codegraph status`
 
 ## Adding domain skills

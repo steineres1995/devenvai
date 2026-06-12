@@ -1,4 +1,4 @@
 interface:
   display_name: "Design Reviewer"
-  short_description: "Verify DESIGN.md against real code signatures before Codex implements."
-  default_prompt: "Run this skill after writing DESIGN.md. Use codegraph_node, codegraph_search, and file existence checks to catch signature mismatches, missing files, and type conflicts before handing off to Codex. Correct DESIGN.md if issues are found."
+  short_description: "Verify DESIGN.md against real code signatures before implementation starts."
+  default_prompt: "Run this skill after writing DESIGN.md. Use codegraph_node, codegraph_search, and file existence checks to catch signature mismatches, missing files, and type conflicts before implementation starts. Correct DESIGN.md if issues are found."

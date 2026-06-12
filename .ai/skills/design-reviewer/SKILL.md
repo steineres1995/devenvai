@@ -1,11 +1,11 @@
 ---
 name: design-reviewer
-description: Review DESIGN.md against actual codebase signatures using CodeGraph before handing off to Codex. Automatically run after writing DESIGN.md, before stopping.
+description: Review DESIGN.md against actual codebase signatures using CodeGraph before handing off to the implementer. Automatically run after writing DESIGN.md, before stopping.
 ---
 
 # Design Reviewer
 
-Ejecutar después de escribir `DESIGN.md` y **antes** de hacer STOP. El objetivo es detectar inconsistencias entre el diseño y el código real para que Codex no se bloquee durante la implementación.
+Ejecutar después de escribir `DESIGN.md` y **antes** de pasar a la implementación (o de hacer STOP en modo Codex). El objetivo es detectar inconsistencias entre el diseño y el código real para que el implementador no se bloquee durante la implementación.
 
 ## Pasos
 
@@ -40,12 +40,12 @@ Para cada columna nueva propuesta en una entidad:
 **Si el diseño está correcto:**
 ```
 ✅ Design review passed. Firmas, rutas y tipos verificados contra el código real.
-Listo para handoff a Codex.
+Listo para pasar a implementación.
 ```
 
 **Si hay correcciones necesarias:**
 ```
-⚠️ Design corrections needed antes de entregar a Codex:
+⚠️ Design corrections needed antes de pasar a implementación:
 
 - Paso 3: `FormBuilder.tsx` — el método propuesto `discardDraft()` en el código real se llama
   `handleDraftClear()` (fuente: codegraph_node)

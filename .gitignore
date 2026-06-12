@@ -22,3 +22,6 @@ Thumbs.db
 # Saved project profiles (may contain internal URLs/credentials)
 configs/*.json
 !configs/example.json
+
+# Personal Claude Code settings (machine-specific permissions)
+.claude/settings.local.json
