@@ -25,3 +25,6 @@ configs/*.json
 
 # Personal Claude Code settings (machine-specific permissions)
 .claude/settings.local.json
+
+# One-shot guard escape marker (never committed)
+.ai/guard-allow

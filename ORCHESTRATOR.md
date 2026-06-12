@@ -99,4 +99,4 @@ Claude reads `STATE.json` (which records the phase, current ticket, and implemen
 
 A blocked call returns the reason to the agent so it can adjust.
 
-Escape hatch: `GITFLOW_GUARD_ALLOW=1` (env var, set inline for a single command) disables the git guard. Agents may use it **only** when the human explicitly ordered that exact operation in the conversation, and must say so. Useful for maintaining the template repo itself, where `master` is the working branch.
+Escape hatch (one-shot): creating the marker file `.ai/guard-allow` lets the next guarded git command through — the guard deletes the marker as it allows it. Agents may create it **only** when the human explicitly ordered that exact operation in the conversation, and must say so. Useful for maintaining the template repo itself, where `master` is the working branch. (`.ai/guard-allow` is gitignored.)

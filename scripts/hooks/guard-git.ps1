@@ -4,15 +4,24 @@
 #   - no force push, ever
 # Exit 0 = allow. Exit 2 = block (stderr is fed back to the agent).
 #
-# Escape hatch: GITFLOW_GUARD_ALLOW=1 disables the guard for that command.
-# Rule for agents: set it ONLY when the human explicitly ordered the exact
-# operation in this conversation (e.g. "merge and push to master"), set it
-# inline for the single command, and say so in the response. Routine
-# pipeline work never uses it.
+# Escape hatch (one-shot): creating the marker file .ai/guard-allow lets the
+# NEXT guarded command through; the guard deletes the marker as it allows it.
+# (An inline env var cannot work: the hook runs in a separate process BEFORE
+# the command.) Rule for agents: create the marker ONLY when the human
+# explicitly ordered the exact operation in this conversation (e.g. "merge
+# and push to master"), and say so in the response. Routine pipeline work
+# never uses it. GITFLOW_GUARD_ALLOW=1 in the hook's own environment also
+# disables the guard (used by the test suite).
 
 $ErrorActionPreference = 'Stop'
 
 if ($env:GITFLOW_GUARD_ALLOW -eq '1') { exit 0 }
+
+$markerPath = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) '.ai\guard-allow'
+if (Test-Path $markerPath) {
+    Remove-Item $markerPath -Force -Confirm:$false
+    exit 0
+}
 
 try {
     $raw = [Console]::In.ReadToEnd()

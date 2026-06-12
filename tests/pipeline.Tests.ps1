@@ -78,6 +78,18 @@ Describe 'guard-git hook' {
             Remove-Item Env:GITFLOW_GUARD_ALLOW -ErrorAction SilentlyContinue
         }
     }
+    It 'honors the one-shot .ai/guard-allow marker and consumes it' {
+        $marker = Join-Path $RepoRoot '.ai\guard-allow'
+        Set-Content $marker 'authorized by human'
+        try {
+            (Invoke-Guard $GuardGit (GitCmdJson 'git push origin main' $featureRepo)).ExitCode | Should -Be 0
+            $marker | Should -Not -Exist
+            # next call without marker is blocked again
+            (Invoke-Guard $GuardGit (GitCmdJson 'git push origin main' $featureRepo)).ExitCode | Should -Be 2
+        } finally {
+            Remove-Item $marker -Force -Confirm:$false -ErrorAction SilentlyContinue
+        }
+    }
     It 'reports the reason on stderr when blocking' {
         (Invoke-Guard $GuardGit (GitCmdJson 'git push origin main' $featureRepo)).Output | Should -Match 'GitFlow guard'
     }
