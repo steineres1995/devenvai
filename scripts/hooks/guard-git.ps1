@@ -36,7 +36,7 @@ if ($command -match "git\s+push\b[^;&|]*\b($protected)\b") {
 
 # 3. Merge: the implementer rebases, only the human merges (via PR).
 #    --abort / --continue are allowed to recover from a bad state.
-if ($command -match 'git\s+merge\b' -and $command -notmatch 'git\s+merge\s+--(abort|continue|quit)') {
+if ($command -match 'git\s+merge(\s|$)' -and $command -notmatch 'git\s+merge\s+--(abort|continue|quit)') {
     Block "git merge is reserved for the human (use rebase to update a feature branch)"
 }
 
